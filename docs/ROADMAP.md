@@ -23,6 +23,13 @@ register (`docs/data-gaps.md`).
   between Pinkas's death (14 August 1952) and Nurock's appointment (3 November 1952) rests on one report of the time
   (probable). Government 13 (1966): the Independent Liberals' and Mapam's rows are probable; the Knesset's faction
   records show Moshe Kol as an Independent Liberals MK until he became a minister, which may settle the first.
+- **An outlined seat hardly stands out in the dark theme.** In the dark theme every seat in the seat chart has a light
+  ring, so the outline that marks a seat a list gained (for example Labor's fifth seat in 2022) looks almost the same as
+  every other seat. Found while retaking pictures for Round 10 Hebrew (13 Dec 2026). Needed: an outline that differs
+  from the ring in the dark theme (thicker, or another colour), checked on a phone.
+- **Phones never explain the outline in Compare.** Compare's line that says what an outlined seat means is hidden
+  below 760 px wide, so a phone user sees outlined seats with no explanation. Found on 13 Dec 2026 (Round 10 Hebrew
+  pictures). Needed: show the line, or an (i) beside the seats, on narrow screens too.
 
 ## Features
 
