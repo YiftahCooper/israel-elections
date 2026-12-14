@@ -44,6 +44,8 @@ const seatsOf = (r: AllocationResult) => Object.fromEntries(r.lists.filter((x) =
 function SeatChanges({ seats, now, skip = null, s }: { seats: Record<string, number>; now: Record<string, number>; skip?: string | null; s: Scenario }) {
   return Object.keys({ ...now, ...seats }).filter(id => id !== skip && (seats[id] ?? 0) !== (now[id] ?? 0)).map(id => <span key={id} style={{ display: 'inline-block', marginInlineEnd: 8 }}><PartyName s={s} id={id} /> <SeatDelta value={(seats[id] ?? 0) - (now[id] ?? 0)} /></span>);
 }
+/** each table's row that a reveal last left just under the header */
+const pinnedRow = new WeakMap<HTMLElement, HTMLElement>();
 /** scrolls a table's container (never the page) so the row sits just under the sticky header, on the next frame;
  *  returns that frame, for the caller to cancel when its row is no longer the chosen one (a reveal left pending for
  *  the previous row once ran after a quick key press and scrolled the table away from the new row) */
@@ -55,15 +57,20 @@ function revealRow(row: HTMLElement | null) {
     const z = textZoom();
     const head = (box.querySelector('thead')?.getBoundingClientRect().height ?? 0) / z;
     const top = (row.getBoundingClientRect().top - box.getBoundingClientRect().top) / z - box.clientTop;
-    // once the table is scrolled, the row stays pinned under the header: when rows above it change height (a wider
-    // change mark wraps), a visible but no longer aligned row would leave the row above it cut in half
-    if (top < head || top + row.offsetHeight > box.clientHeight || (box.scrollTop > 0 && Math.abs(top - head) > 1)) {
+    const aligned = Math.abs(top - head) <= 1;
+    // a row already pinned under the header stays there: when rows above it change height (a wider change mark wraps),
+    // a visible but no longer aligned row would leave the row above it cut in half. A row the browser's own focus
+    // scroll left in view elsewhere is not pinned: End's last row stays at the table's bottom, with no padding under it
+    // (pinning every visible row once padded the table and lifted that row some 70px off the bottom).
+    if (top < head || top + row.offsetHeight > box.clientHeight || (!aligned && pinnedRow.get(box) === row)) {
       const desired = Math.max(0, box.scrollTop + top - head);
       // Let the final row reach the header too; clamping to the table end cuts an earlier row in half.
       const extra = Math.max(0, desired - (box.scrollHeight - box.clientHeight));
       if (extra) box.style.paddingBottom = `${(parseFloat(box.style.paddingBottom) || 0) + extra}px`;
       box.scrollTop = desired;
-    }
+      pinnedRow.set(box, row);
+    } else if (aligned) pinnedRow.set(box, row);
+    else pinnedRow.delete(box);
   });
 }
 

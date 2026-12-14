@@ -234,3 +234,34 @@ test('Sensitivity: a key press before the previous reveal has run still ends on 
   // the last row is shown where End put it, at the table's bottom, not scrolled away by the old row's reveal
   expect(Math.abs(st.bottom - st.height)).toBeLessThan(6);
 });
+
+// A row the table has brought under the header stays there when rows above it change height (a wider change mark
+// wrapping, 26 Nov 2026): left where it was, the row above it showed cut in half. Here the row above grows by a few pixels,
+// so the chosen row stays in view and only the pin brings it back under the header.
+test('Sensitivity: the chosen row stays under the header when rows above it grow', async ({ page }) => {
+  await start(page, { settings: { textSize: 'large' }, width: 390 });
+  await page.locator('#tab-sens').click();
+  await expect(page.locator('.sweep-tbl tr[aria-current="true"]')).toBeVisible({ timeout: 60_000 });
+  const rest = () => page.evaluate(async () => {
+    const box = document.querySelector('.sweep-tbl')!.parentElement as HTMLElement;
+    const tr = () => (box.querySelector('tbody tr.sel') ?? box.querySelector('tbody tr[aria-current="true"]'))!;
+    const at = () => `${box.scrollTop}|${box.style.paddingBottom}|${tr().getBoundingClientRect().top}`;
+    let last = at(), still = 0;
+    for (let i = 0; i < 600 && still < 6; i++) { await new Promise(r => requestAnimationFrame(r)); const now = at(); still = now === last ? still + 1 : 0; last = now; }
+    if (still < 6) throw new Error('the table did not come to rest');
+    const b = box.getBoundingClientRect(), row = tr().getBoundingClientRect();
+    return { top: row.top - b.top, bottom: row.bottom - b.top, height: b.height, head: box.querySelector('thead th')!.getBoundingClientRect().bottom - b.top, scrolled: box.scrollTop > 0 };
+  });
+  const before = await rest();
+  expect(before.scrolled, 'the current row is far enough down for the table to scroll').toBe(true);
+  expect(Math.abs(before.top - before.head)).toBeLessThan(3);
+  // the row just above, hidden under the header, grows (the browser's scroll anchoring already makes up for rows further up)
+  await page.evaluate(() => {
+    const box = document.querySelector('.sweep-tbl')!.parentElement as HTMLElement;
+    const tr = (box.querySelector('tbody tr.sel') ?? box.querySelector('tbody tr[aria-current="true"]'))!;
+    for (const td of (tr.previousElementSibling as HTMLElement).querySelectorAll('td')) (td as HTMLElement).style.paddingBottom = '20px';
+  });
+  const after = await rest();
+  expect(after.bottom, 'the row above grew by little enough to leave the row in view').toBeLessThan(after.height);
+  expect(Math.abs(after.top - after.head), 'the row is back under the header').toBeLessThan(3);
+});
