@@ -62,6 +62,8 @@ register (`docs/data-gaps.md`).
 
 ## Before release 1
 
+- **Let search engines list the site.** Until release, `index.html` carries `<meta name="robots" content="noindex">`
+  because the site is not ready for use (owner, 19 Dec 2026). Remove the tag and `tests/noindex.test.ts` at release.
 - **A full review, screen by screen and level by level**, by independent reviewers, as a reader would use the app, on
   a phone and a desktop, in Hebrew and English.
 - **How "probable" facts are shown.** Count the facts still marked probable, per screen and election, and let the owner
